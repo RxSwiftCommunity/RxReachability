@@ -42,7 +42,16 @@ jobs:
       - name: Build
         run: swift build --build-tests
       - name: Test
-        run: swift test
+        run: swift test --enable-code-coverage
+      - name: Coverage
+        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 95 --min-regions 85
+      - name: Uncovered code
+        if: always()
+        run: |
+          bin=$(swift build --show-bin-path)
+          xcrun llvm-cov show "$bin/RxReachabilityPackageTests.xctest/Contents/MacOS/RxReachabilityPackageTests" \
+            -instr-profile "$bin/codecov/default.profdata" -show-regions -show-line-counts Sources/ \
+            | grep -B3 -A1 -E '^ *[0-9]+\| +0\||\^0' || true
 
   platforms:
     name: ${{ matrix.name }}
