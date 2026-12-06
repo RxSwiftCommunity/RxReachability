@@ -27,7 +27,11 @@ import Reachability
 import RxCocoa
 import RxSwift
 
+#if hasFeature(RetroactiveAttribute)
+extension Reachability: @retroactive ReactiveCompatible { }
+#else
 extension Reachability: ReactiveCompatible { }
+#endif
 
 public extension Reactive where Base: Reachability {
 

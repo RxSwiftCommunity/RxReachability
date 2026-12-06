@@ -3,6 +3,33 @@
 The changelog for `RxReachability`. Also see the [releases](https://github.com/RxSwiftCommunity/RxReachability/releases) on GitHub.
 
 --------------------------------------
+## Unreleased
+
+### Added
+
+- GitHub Actions CI: SwiftPM build and tests on the newest Xcode and the previous major, simulator tests on iOS and tvOS, visionOS and Mac Catalyst builds, an example app build and SwiftLint
+- Dependabot for GitHub Actions and Swift package dependencies
+- visionOS support
+
+### Changed
+
+- closes #50 Requires Reachability.swift 5.2.4 or later, the first release with a complete privacy manifest
+- Requires Swift 5.9 (Xcode 15) or later
+- Minimum deployment targets are now iOS 12, macOS 10.13 and tvOS 12
+- The example app uses the local Swift package instead of CocoaPods
+- Updated RxSwift to 6.10.2 in `Package.resolved`
+
+### Removed
+
+- CocoaPods support (`RxReachability.podspec`). `1.2.1` remains available on CocoaPods
+- Carthage support (`Cartfile`)
+- Travis CI configuration
+- Linux test manifests; Reachability.swift does not build on Linux
+
+### Fixed
+
+- Retroactive conformance warning for `Reachability: ReactiveCompatible` on Swift 6
+
 ## [1.2.1](https://github.com/RxSwiftCommunity/RxReachability/releases/tag/1.2.1)
 
 ### Added

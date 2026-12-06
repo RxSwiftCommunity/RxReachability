@@ -17,8 +17,7 @@ documentation: docs/reference/**/*.md
 # abstract: documentation/_abstract/*.md
 include: ./**/*.swift
 framework_root: Sources/
-source_directory: Sources/
-podspec: RxReachability.podspec
+source_directory: .
 
 # ---- Formatting ----
 theme: apple #fullwidth
@@ -32,7 +31,7 @@ hide_documentation_coverage: false
 skip_undocumented: false
 objc: false
 # swift_version: 5.1
-sdk: iphonesimulator
+swift_build_tool: spm
 
 # ---- Unused ----
 docset_icon: Assets/Logo.png

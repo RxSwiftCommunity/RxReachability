@@ -18,7 +18,7 @@ final class RxReachabilityTests: XCTestCase {
     }
 
     func test_reachabilityChanged() throws {
-        _ = XCTAssertNoThrow(try reachability.rx.reachabilityChanged.toBlocking(timeout: 1).first())
+        XCTAssertNoThrow(try reachability.rx.reachabilityChanged.toBlocking(timeout: 1).first())
     }
 
     func test_isReachable() throws {
@@ -40,12 +40,4 @@ final class RxReachabilityTests: XCTestCase {
     func test_isDisconnected() throws {
         _ = reachability.rx.isDisconnected.single()
     }
-
-    static var allTests = [
-        ("test_reachabilityChanged", test_reachabilityChanged),
-        ("test_isReachable", test_isReachable),
-        ("test_status", test_status),
-        ("test_isConnected", test_isConnected),
-        ("test_isDisconnected", test_isDisconnected)
-    ]
 }

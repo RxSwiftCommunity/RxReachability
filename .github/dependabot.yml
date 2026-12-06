@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Keeps the action versions used by the workflows current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Keeps Package.resolved on the latest RxSwift / Reachability releases.
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: weekly
