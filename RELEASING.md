@@ -12,7 +12,7 @@ Merge `develop` into `master` with a merge commit, not squash or rebase, so both
 
 `.github/workflows/ci.yml` runs on every PR, on pushes to `develop` and `master`, and weekly:
 
-- `swift test` on macOS with the newest and previous Xcode, with a code coverage floor
+- `swift test` on macOS with the newest and previous Xcode, with a code coverage floor (97% lines, 90% regions)
 - `xcodebuild test` on iOS and tvOS simulators; visionOS and Mac Catalyst builds
 - the example app build and SwiftLint
 

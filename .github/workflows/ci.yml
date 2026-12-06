@@ -44,7 +44,7 @@ jobs:
       - name: Test
         run: swift test --enable-code-coverage
       - name: Coverage
-        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 95 --min-regions 85
+        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 97 --min-regions 90
       - name: Uncovered code
         if: always()
         run: |
