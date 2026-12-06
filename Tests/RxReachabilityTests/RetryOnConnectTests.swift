@@ -13,10 +13,20 @@ final class RetryOnConnectTests: XCTestCase {
     override func setUpWithError() throws {
         reachability = try Reachability()
         try XCTSkipIf(reachability.connection == .unavailable, "Needs a network connection")
+        // Reading `connection` sets the flags, and Reachability then posts
+        // `reachabilityChanged` asynchronously on the main queue. Let that
+        // (and anything left over from earlier tests) go out before the test
+        // starts, or it would count as a reconnect.
+        drainMainRunLoop()
     }
 
     override func tearDown() {
+        drainMainRunLoop()
         reachability = nil
+    }
+
+    private func drainMainRunLoop() {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
     }
 
     /// Fails the first `failures` subscriptions, then emits `value` and completes.
