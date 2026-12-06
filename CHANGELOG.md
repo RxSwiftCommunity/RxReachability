@@ -3,7 +3,7 @@
 The changelog for `RxReachability`. Also see the [releases](https://github.com/RxSwiftCommunity/RxReachability/releases) on GitHub.
 
 --------------------------------------
-## Unreleased
+## [2.0.0](https://github.com/RxSwiftCommunity/RxReachability/releases/tag/2.0.0)
 
 ### Added
 
