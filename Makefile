@@ -4,6 +4,11 @@ SWIFT ?= xcrun swift
 SCHEME := RxReachability
 EXAMPLE_PROJECT := RxReachability-Example/RxReachability_Example.xcodeproj
 EXAMPLE_SCHEME := RxReachability_Example
+# DocC output. DOCS_BASE_PATH is the path the site is served under:
+# https://community.rxswift.org/RxReachability/
+DOCS_BUILD_DIR := .build/docc
+DOCS_SITE_DIR := .build/docs
+DOCS_BASE_PATH ?= RxReachability
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-ios test-tvos example lint docs clean
@@ -39,9 +44,21 @@ example:
 lint:
 	swiftlint lint --strict
 
-#> Build API documentation; https://github.com/realm/jazzy
+#> Build the DocC site for static hosting into .build/docs
 docs:
-	jazzy
+	xcodebuild docbuild -scheme $(SCHEME) -destination 'generic/platform=iOS' \
+		-derivedDataPath $(DOCS_BUILD_DIR) -quiet
+	xcrun docc process-archive transform-for-static-hosting \
+		"$$(find $(DOCS_BUILD_DIR)/Build/Products -type d -name '$(SCHEME).doccarchive' | head -n 1)" \
+		--hosting-base-path $(DOCS_BASE_PATH) \
+		--output-path $(DOCS_SITE_DIR)
+	@# The site root has no page of its own; send it to the module's landing page.
+	printf '%s\n' '<!DOCTYPE html>' \
+		'<meta charset="utf-8">' \
+		'<title>RxReachability</title>' \
+		'<meta http-equiv="refresh" content="0; url=documentation/rxreachability/">' \
+		'<a href="documentation/rxreachability/">RxReachability documentation</a>' \
+		> $(DOCS_SITE_DIR)/index.html
 
 #> Remove build artifacts
 clean:

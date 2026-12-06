@@ -7,12 +7,14 @@ RxReachability
 [![Swift Package Manager](https://img.shields.io/badge/Swift_Package_Manager-compatible-brightgreen.svg?style=flat)](https://www.swift.org/documentation/package-manager/)
 [![Platform](https://img.shields.io/badge/platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20visionOS-lightgrey.svg?style=flat)](Package.swift)
 [![License](https://img.shields.io/github/license/RxSwiftCommunity/RxReachability.svg?style=flat)](LICENSE)
-![Test Coverage](https://raw.githubusercontent.com/RxSwiftCommunity/RxReachability/master/docs/badge.svg)
+[![Documentation](https://img.shields.io/badge/documentation-DocC-blue.svg?style=flat)](https://community.rxswift.org/RxReachability/)
 
 RxReachability adds easy to use RxSwift bindings for [ReachabilitySwift](https://github.com/ashleymills/Reachability.swift).
 You can react to network reachability changes and even retry observables when network comes back up.
 
 ## Available APIs
+
+The full API reference is at [community.rxswift.org/RxReachability](https://community.rxswift.org/RxReachability/).
 
 RxReachability adds the following RxSwift bindings:
 
@@ -214,9 +216,12 @@ make build      # build the package and tests
 make test       # run the tests on macOS
 make test-ios   # run the tests on an iOS simulator
 make lint       # SwiftLint
+make docs       # build the DocC site into .build/docs
 ```
 
 CI runs the same checks on the newest Xcode for every pull request; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+The documentation is built with DocC and published to GitHub Pages when a release is published; see [.github/workflows/docs.yml](.github/workflows/docs.yml).
 
 ## License
 

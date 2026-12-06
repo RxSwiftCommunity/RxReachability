@@ -9,6 +9,7 @@ The changelog for `RxReachability`. Also see the [releases](https://github.com/R
 
 - GitHub Actions CI: SwiftPM build and tests on the newest Xcode and the previous major, simulator tests on iOS and tvOS, visionOS and Mac Catalyst builds, an example app build and SwiftLint
 - Dependabot for GitHub Actions and Swift package dependencies
+- DocC documentation, published to GitHub Pages when a release is published
 - visionOS support
 
 ### Changed
@@ -24,6 +25,8 @@ The changelog for `RxReachability`. Also see the [releases](https://github.com/R
 - CocoaPods support (`RxReachability.podspec`). `1.2.1` remains available on CocoaPods
 - Carthage support (`Cartfile`)
 - Travis CI configuration
+- Jazzy documentation (`.jazzy.yaml` and the generated `docs/` folder), replaced by DocC
+- The `/rebase` comment workflow, which depended on an archived action
 - Linux test manifests; Reachability.swift does not build on Linux
 
 ### Fixed
