@@ -3,21 +3,23 @@
 RxReachability
 =========
 [![GitHub release](https://img.shields.io/github/release/RxSwiftCommunity/rxreachability.svg)](https://github.com/RxSwiftCommunity/rxreachability/releases)
-[![Version](https://img.shields.io/cocoapods/v/RxReachability.svg?style=flat)](http://cocoapods.org/pods/RxReachability)
-[![License](https://img.shields.io/cocoapods/l/RxReachability.svg?style=flat)](http://cocoapods.org/pods/RxReachability)
-[![Platform](https://img.shields.io/cocoapods/p/RxReachability.svg?style=flat)](http://cocoapods.org/pods/RxReachability)
-[![Build Status](https://travis-ci.org/RxSwiftCommunity/RxReachability.svg?branch=master)](https://travis-ci.org/RxSwiftCommunity/RxReachability)
-![Test Coverage](https://raw.githubusercontent.com/RxSwiftCommunity/RxReachability/master/docs/badge.svg)
+[![CI](https://github.com/RxSwiftCommunity/RxReachability/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/RxSwiftCommunity/RxReachability/actions/workflows/ci.yml)
+[![Swift Package Manager](https://img.shields.io/badge/Swift_Package_Manager-compatible-brightgreen.svg?style=flat)](https://www.swift.org/documentation/package-manager/)
+[![Platform](https://img.shields.io/badge/platform-iOS%20%7C%20macOS%20%7C%20tvOS%20%7C%20visionOS-lightgrey.svg?style=flat)](Package.swift)
+[![License](https://img.shields.io/github/license/RxSwiftCommunity/RxReachability.svg?style=flat)](LICENSE)
+[![Documentation](https://img.shields.io/badge/documentation-DocC-blue.svg?style=flat)](https://community.rxswift.org/RxReachability/)
 
 RxReachability adds easy to use RxSwift bindings for [ReachabilitySwift](https://github.com/ashleymills/Reachability.swift).
 You can react to network reachability changes and even retry observables when network comes back up.
 
 ## Available APIs
 
+The full API reference is at [community.rxswift.org/RxReachability](https://community.rxswift.org/RxReachability/).
+
 RxReachability adds the following RxSwift bindings:
 
 - `reachabilityChanged: Observable<Reachability>`
-- `status: Observable<Reachability.NetworkStatus>`
+- `status: Observable<Reachability.Connection>`
 - `isReachable: Observable<Bool>`
 - `isConnected: Observable<Void>`
 - `isDisconnected: Observable<Void>`
@@ -34,7 +36,7 @@ class ViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    reachability = Reachability()
+    reachability = try? Reachability()
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -55,24 +57,22 @@ class ViewController: UIViewController {
 ```swift
 extension ViewController {
 
-  let disposeBag = DisposeBag()
-
   func bindReachability() {
 
     reachability?.rx.reachabilityChanged
-      .subscribe(onNext: { reachability: Reachability in
-        print("Reachability changed: \(reachability.currentReachabilityStatus)")
+      .subscribe(onNext: { (reachability: Reachability) in
+        print("Reachability changed: \(reachability.connection)")
       })
       .disposed(by: disposeBag)
 
     reachability?.rx.status
-      .subscribe(onNext: { status: Reachability.NetworkStatus in
+      .subscribe(onNext: { (status: Reachability.Connection) in
         print("Reachability status changed: \(status)")
       })
       .disposed(by: disposeBag)
 
     reachability?.rx.isReachable
-      .subscribe(onNext: { isReachable: Bool in
+      .subscribe(onNext: { (isReachable: Bool) in
         print("Is reachable: \(isReachable)")
       })
       .disposed(by: disposeBag)
@@ -103,8 +103,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
   var reachability: Reachability?
 
-  func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
-    reachability = Reachability()
+  func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    reachability = try? Reachability()
     try? reachability?.startNotifier()
     return true
   }
@@ -127,19 +127,19 @@ class ViewController: UIViewController {
     super.viewDidLoad()
 
     Reachability.rx.reachabilityChanged
-      .subscribe(onNext: { reachability: Reachability in
-        print("Reachability changed: \(reachability.currrentReachabilityStatus)")
+      .subscribe(onNext: { (reachability: Reachability) in
+        print("Reachability changed: \(reachability.connection)")
       })
       .disposed(by: disposeBag)
 
     Reachability.rx.status
-      .subscribe(onNext: { status: Reachability.NetworkStatus in
+      .subscribe(onNext: { (status: Reachability.Connection) in
         print("Reachability status changed: \(status)")
       })
       .disposed(by: disposeBag)
 
     Reachability.rx.isReachable
-      .subscribe(onNext: { isReachable: Bool in
+      .subscribe(onNext: { (isReachable: Bool) in
         print("Is reachable: \(isReachable)")
       })
       .disposed(by: disposeBag)
@@ -166,40 +166,62 @@ This does require you to have a stored instance of Reachability though.
 ```swift
 func request(somethingId: Int) -> Observable<Something> {
   return network.request(.something(somethingId))
-    .retryOnConnect(timeout: 30)
+    .retryOnConnect(timeout: .seconds(30))
     .map { Something(JSON: $0) }
 }
 ```
 
+## Requirements
+
+- Swift 5.9+ / Xcode 15+
+- iOS 12+, macOS 10.13+, tvOS 12+, visionOS 1+
+- [RxSwift](https://github.com/ReactiveX/RxSwift) 6
+- [Reachability.swift](https://github.com/ashleymills/Reachability.swift) 5.2.4+, the first release with a complete privacy manifest
+
+watchOS is not supported because Reachability.swift relies on `SystemConfiguration`, which is unavailable there.
+
 ## Installation
 
-### Installation via CocoaPods
+RxReachability is distributed through the Swift Package Manager.
 
-To integrate RxReachability into your Xcode project using CocoaPods, simply add the following line to your `Podfile`:
+In Xcode, choose **File > Add Package Dependencies...** and enter:
 
-```ruby
-pod 'RxReachability', '~> 1.2.1'
+```
+https://github.com/RxSwiftCommunity/RxReachability
 ```
 
-### Installation via Carthage
-
-To integrate RxReachability into your Xcode project using CocoaPods, simply add the following line to your `Cartfile`:
-
-```ruby
-github "RxSwiftCommunity/RxReachability" ~> 1.2.1
-```
-
-### Installation via Swift Package Manager (SPM)
-
-To integrate RxReachability into your Xcode project using SPM, simply add the following line to your `Package.swift`:
+Or add it to your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/RxSwiftCommunity/RxReachability", .upToNextMajor(from: "1.2.1")),
+dependencies: [
+  .package(url: "https://github.com/RxSwiftCommunity/RxReachability", from: "1.2.1")
+],
+targets: [
+  .target(name: "MyTarget", dependencies: ["RxReachability"])
+]
 ```
+
+### CocoaPods and Carthage
+
+CocoaPods and Carthage are no longer supported. `1.2.1` is the last version published to CocoaPods; it stays available but will not receive updates. To migrate, remove the pod or Cartfile entry and add the Swift package instead.
 
 ## Example
 
-To run the example project, clone the repo, and run `pod install` from the Example directory first.
+Open `RxReachability-Example/RxReachability_Example.xcodeproj` and run the `RxReachability_Example` scheme. The example app uses the package from the repository root, so there is nothing to install first.
+
+## Development
+
+```sh
+make build      # build the package and tests
+make test       # run the tests on macOS
+make test-ios   # run the tests on an iOS simulator
+make lint       # SwiftLint
+make docs       # build the DocC site into .build/docs
+```
+
+CI runs the same checks on the newest Xcode for every pull request; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+The documentation is built with DocC and published to GitHub Pages when a release is published; see [.github/workflows/docs.yml](.github/workflows/docs.yml).
 
 ## License
 

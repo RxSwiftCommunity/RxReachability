@@ -1,0 +1,4 @@
+# `xcode-27` is a GitHub-hosted runner image that actionlint does not know about yet.
+self-hosted-runner:
+  labels:
+    - xcode-27

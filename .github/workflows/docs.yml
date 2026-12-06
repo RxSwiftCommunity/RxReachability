@@ -1,17 +1,47 @@
-name: PublishDocumentation
+name: Documentation
 
+# Builds the DocC site and publishes it to GitHub Pages:
+# https://community.rxswift.org/RxReachability/
+#
+# Requires Settings > Pages > Build and deployment > Source to be "GitHub Actions".
 on:
   release:
     types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a running deployment finish instead of cancelling it half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  deploy_docs:
-    runs-on: macos-latest
+  build:
+    name: Build DocC
+    runs-on: xcode-27
     steps:
-    - uses: actions/checkout@v1
-    - name: Publish Jazzy Docs
-      uses: steven0351/publish-jazzy-docs@v1
-      with:
-        personal_access_token: ${{ secrets.ACCESS_TOKEN }}
-        config: .jazzy.yaml
+      - uses: actions/checkout@v7
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build documentation
+        run: make docs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .build/docs
 
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
