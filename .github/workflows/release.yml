@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # dispatch docs.yml
 
 jobs:
   release:
@@ -72,3 +73,11 @@ jobs:
             --title "RxReachability $GITHUB_REF_NAME" \
             --notes-file release-notes.md \
             --generate-notes
+
+      # The github-pages environment only accepts deployments from the default
+      # branch, so build the docs there. develop matches master right after a
+      # release (see RELEASING.md).
+      - name: Publish documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --ref develop

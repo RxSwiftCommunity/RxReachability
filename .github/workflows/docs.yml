@@ -4,11 +4,11 @@ name: Documentation
 # https://community.rxswift.org/RxReachability/
 #
 # Requires Settings > Pages > Build and deployment > Source to be "GitHub Actions".
-# Runs on the release tag. The `release` event would not fire: release.yml
-# creates releases with GITHUB_TOKEN, which does not start other workflows.
+# Started by release.yml after each release, or by hand. It runs on the default
+# branch because the github-pages environment only lets that branch deploy, and
+# a tag-triggered run is rejected. release.yml dispatches it because a release
+# created with GITHUB_TOKEN does not trigger the `release` event.
 on:
-  push:
-    tags: ["[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
 permissions:
