@@ -3,7 +3,7 @@
 The changelog for `RxReachability`. Also see the [releases](https://github.com/RxSwiftCommunity/RxReachability/releases) on GitHub.
 
 --------------------------------------
-## Unreleased
+## [2.0.0](https://github.com/RxSwiftCommunity/RxReachability/releases/tag/2.0.0)
 
 ### Added
 
@@ -11,6 +11,8 @@ The changelog for `RxReachability`. Also see the [releases](https://github.com/R
 - Dependabot for GitHub Actions and Swift package dependencies
 - DocC documentation, published to GitHub Pages when a release is published
 - visionOS support
+- Tests for every public observable and the `retryOnConnect` operators, with a code coverage floor in CI
+- Release workflow: pushing an `X.Y.Z` tag on `master` creates the GitHub release from this changelog and deploys the docs (see `RELEASING.md`)
 
 ### Changed
 
