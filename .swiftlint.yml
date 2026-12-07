@@ -18,10 +18,7 @@ included: # paths to include during linting. `--path` is ignored if present.
   - Tests
   - RxReachability-Example
 excluded: # paths to ignore during linting. Takes precedence over `included`.
-  - Carthage
-  - Pods
-  - RxReachability-Example/Pods
-  - RxReachability-Example/Carthage
+  - .build
 
 
 # configurable rules can be customized from this configuration file

@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+  schedule:
+    # Mondays 09:00 UTC: catches breakage from new Xcode releases and runner images.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  spm:
+    name: SwiftPM (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Newest Xcode: the dedicated Xcode 27 image, on its latest stable point release.
+          - name: Xcode 27
+            runner: xcode-27
+          # Previous major, to keep the package building for people who have not upgraded yet.
+          - name: Xcode 26
+            runner: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Build
+        run: swift build --build-tests
+      - name: Test
+        run: swift test --enable-code-coverage
+      - name: Coverage
+        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 97 --min-regions 90
+      - name: Uncovered code
+        if: always()
+        run: |
+          bin=$(swift build --show-bin-path)
+          xcrun llvm-cov show "$bin/RxReachabilityPackageTests.xctest/Contents/MacOS/RxReachabilityPackageTests" \
+            -instr-profile "$bin/codecov/default.profdata" -show-regions -show-line-counts Sources/ \
+            | grep -B3 -A1 -E '^ *[0-9]+\| +0\||\^0' || true
+
+  platforms:
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iOS
+            action: test
+            simulator: iOS
+            device-prefix: iPhone
+          - name: tvOS
+            action: test
+            simulator: tvOS
+            device-prefix: Apple TV
+          - name: visionOS
+            action: build
+            destination: generic/platform=visionOS Simulator
+          - name: Mac Catalyst
+            action: build
+            destination: generic/platform=macOS,variant=Mac Catalyst
+    env:
+      ACTION: ${{ matrix.action }}
+      SIMULATOR: ${{ matrix.simulator }}
+      DEVICE_PREFIX: ${{ matrix.device-prefix }}
+      DESTINATION: ${{ matrix.destination }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: xcodebuild ${{ matrix.action }}
+        run: |
+          set -o pipefail
+          if [ -n "$SIMULATOR" ]; then
+            DESTINATION="id=$(.github/scripts/pick-simulator.sh "$SIMULATOR" "$DEVICE_PREFIX")"
+          fi
+          echo "Destination: $DESTINATION"
+          xcodebuild "$ACTION" \
+            -scheme RxReachability \
+            -destination "$DESTINATION" \
+            | xcbeautify --renderer github-actions
+
+  example:
+    name: Example app
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project RxReachability-Example/RxReachability_Example.xcodeproj \
+            -scheme RxReachability_Example \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+
+  lint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        run: swiftlint lint --strict --reporter github-actions-logging

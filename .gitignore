@@ -21,16 +21,13 @@ DerivedData
 # AppCode
 .idea/
 
-Carthage
-
-Demo/Pods
 .ruby-version
 .ruby-gemset
 # Swift Package Manager
 .build
+# The example app resolves the package from the repository root
+RxReachability-Example/**/xcshareddata/swiftpm/
 Packages
 Package.pins
 
-Pods
-.bundle
 *.log

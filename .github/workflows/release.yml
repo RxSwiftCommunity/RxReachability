@@ -1,0 +1,74 @@
+name: Release
+
+# Releases are cut by pushing an X.Y.Z tag on master. See RELEASING.md.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Verify tag
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::Tag $version is not on master"
+            exit 1
+          fi
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no entry for $version"
+            exit 1
+          fi
+
+      - name: Test
+        run: swift test
+
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          {
+            awk -v v="$version" '
+              $0 ~ "^## \\[" v "\\]" { found=1; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md
+            cat <<NOTES
+
+          ## Installation
+
+          Swift Package Manager:
+
+          \`\`\`swift
+          .package(url: "https://github.com/${GITHUB_REPOSITORY}.git", from: "${version}")
+          \`\`\`
+
+          [Documentation](https://community.rxswift.org/RxReachability/) · [CHANGELOG](https://github.com/${GITHUB_REPOSITORY}/blob/${version}/CHANGELOG.md)
+          NOTES
+          } > release-notes.md
+          cat release-notes.md
+
+      # GitHub appends the merged PRs, new contributors and a full-changelog
+      # compare link to the CHANGELOG section above (see .github/release.yml).
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "RxReachability $GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --generate-notes
