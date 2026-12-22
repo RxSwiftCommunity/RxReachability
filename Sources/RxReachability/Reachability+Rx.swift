@@ -35,37 +35,31 @@ extension Reachability: ReactiveCompatible { }
 
 public extension Reactive where Base: Reachability {
 
-  /// Global to observe when `Reachability` status changes.
+  /// Emits the `Reachability` instance that reported a change.
   static var reachabilityChanged: Observable<Reachability> {
-    return NotificationCenter.default.rx.notification(Notification.Name.reachabilityChanged)
-      .flatMap { notification -> Observable<Reachability> in
-        guard let reachability = notification.object as? Reachability else {
-          return .empty()
-        }
-        return .just(reachability)
-    }
+    return reachabilityNotifications()
   }
 
-  /// Global to observe when `Reachability.Connection` status changes.
+  /// Emits the connection status reported by any `Reachability` instance.
   static var status: Observable<Reachability.Connection> {
     return reachabilityChanged
       .map { $0.connection }
   }
 
-  /// Global to observe a `Bool` when `Reachability.Connection != .unavailable` .
+  /// Emits whether the network is reachable whenever any `Reachability` instance reports a change.
   static var isReachable: Observable<Bool> {
     return reachabilityChanged
         .map { $0.connection != .unavailable }
   }
 
-  /// Global to observe a `Void` when `Reachability.Connection != .unavailable` .
+  /// Emits `Void` when any `Reachability` instance reports an available connection.
   static var isConnected: Observable<Void> {
     return isReachable
       .filter { $0 }
       .map { _ in Void() }
   }
 
-  /// Global to observe a `Void` when `Reachability.Connection == .unavailable` .
+  /// Emits `Void` when any `Reachability` instance reports an unavailable connection.
   static var isDisconnected: Observable<Void> {
     return isReachable
       .filter { !$0 }
@@ -75,40 +69,39 @@ public extension Reactive where Base: Reachability {
 
 public extension Reactive where Base: Reachability {
 
-  /// Rx `Observable` to observe when `Reachability` status changes.
+  /// Emits this `Reachability` instance when it reports a change.
   var reachabilityChanged: Observable<Reachability> {
-    return NotificationCenter.default.rx.notification(Notification.Name.reachabilityChanged, object: base)
-      .flatMap { notification -> Observable<Reachability> in
-        guard let reachability = notification.object as? Reachability else {
-          return .empty()
-        }
-        return .just(reachability)
-    }
+    return reachabilityNotifications(for: base)
   }
 
-  /// Rx `Observable` to observe when `Reachability.Connection` value changes.
+  /// Emits the connection status reported by this `Reachability` instance.
   var status: Observable<Reachability.Connection> {
     return reachabilityChanged
       .map { $0.connection }
   }
 
-  /// Instance variable to observe a `Bool` when `Reachability.Connection != .unavailable` .
+  /// Emits whether the network is reachable whenever this `Reachability` instance reports a change.
   var isReachable: Observable<Bool> {
     return reachabilityChanged
         .map { $0.connection != .unavailable }
   }
 
-  /// Instance variable to observe a `Void` when `Reachability.Connection != .unavailable` .
+  /// Emits `Void` when this `Reachability` instance reports an available connection.
   var isConnected: Observable<Void> {
     return isReachable
       .filter { $0 }
       .map { _ in Void() }
   }
 
-  /// Instance variable to observe a `Void` when `Reachability.Connection == .unavailable` .
+  /// Emits `Void` when this `Reachability` instance reports an unavailable connection.
   var isDisconnected: Observable<Void> {
     return isReachable
       .filter { !$0 }
       .map { _ in Void() }
   }
+}
+
+private func reachabilityNotifications(for reachability: Reachability? = nil) -> Observable<Reachability> {
+  return NotificationCenter.default.rx.notification(.reachabilityChanged, object: reachability)
+    .compactMap { $0.object as? Reachability }
 }

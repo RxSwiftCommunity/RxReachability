@@ -1,102 +1,80 @@
 import XCTest
-import Reachability
-import RxBlocking
+@testable import Reachability
 import RxSwift
-@testable import RxReachability
+import RxReachability
 
-/// Drives the observables by posting `reachabilityChanged` directly, so these tests
-/// don't depend on the host's network or on the notifier's timing.
+final class StubReachability: Reachability {
+    var simulatedConnection: Reachability.Connection = .unavailable
+
+    override var connection: Reachability.Connection {
+        simulatedConnection
+    }
+
+    func postChange(_ connection: Reachability.Connection) {
+        simulatedConnection = connection
+        NotificationCenter.default.post(name: .reachabilityChanged, object: self)
+    }
+}
+
 final class NotificationTests: XCTestCase {
 
-    private var reachability: Reachability!
-    private var disposeBag: DisposeBag!
+    func testInstanceBindingsObserveOnlyTheSpecifiedMonitor() throws {
+        let monitor = try StubReachability()
+        let otherMonitor = try StubReachability()
+        let rx = monitor.rx
 
-    override func setUpWithError() throws {
-        reachability = try Reachability()
-        disposeBag = DisposeBag()
+        assertBindings((rx.reachabilityChanged, rx.status, rx.isReachable, rx.isConnected, rx.isDisconnected), postChanges: {
+            otherMonitor.postChange(.wifi)
+            monitor.postChange(.wifi)
+            monitor.postChange(.unavailable)
+        }, expectedMonitors: [monitor, monitor])
     }
 
-    override func tearDown() {
-        disposeBag = nil
-        reachability = nil
+    func testStaticBindingsObserveAllMonitorsAndIgnoreMalformedNotifications() throws {
+        let monitor = try StubReachability()
+        let otherMonitor = try StubReachability()
+        let rx = Reachability.rx
+
+        assertBindings((rx.reachabilityChanged, rx.status, rx.isReachable, rx.isConnected, rx.isDisconnected), postChanges: {
+            NotificationCenter.default.post(name: .reachabilityChanged, object: nil)
+            NotificationCenter.default.post(name: .reachabilityChanged, object: "not reachability")
+            monitor.postChange(.wifi)
+            otherMonitor.postChange(.unavailable)
+        }, expectedMonitors: [monitor, otherMonitor])
     }
 
-    private func post(_ object: Any?, after delay: TimeInterval = 0.05) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            NotificationCenter.default.post(name: .reachabilityChanged, object: object)
-        }
-    }
+    private typealias Bindings = (
+        changed: Observable<Reachability>,
+        status: Observable<Reachability.Connection>,
+        reachable: Observable<Bool>,
+        connected: Observable<Void>,
+        disconnected: Observable<Void>
+    )
 
-    private func isUp(_ reachability: Reachability) -> Bool {
-        reachability.connection != .unavailable
-    }
+    private func assertBindings(
+        _ bindings: Bindings,
+        postChanges: () -> Void,
+        expectedMonitors: [Reachability]
+    ) {
+        let disposeBag = DisposeBag()
+        var monitors: [ObjectIdentifier] = []
+        var statuses: [Reachability.Connection] = []
+        var availability: [Bool] = []
+        var connects = 0
+        var disconnects = 0
 
-    // MARK: - Instance observables
+        bindings.changed.subscribe(onNext: { monitors.append(ObjectIdentifier($0)) }).disposed(by: disposeBag)
+        bindings.status.subscribe(onNext: { statuses.append($0) }).disposed(by: disposeBag)
+        bindings.reachable.subscribe(onNext: { availability.append($0) }).disposed(by: disposeBag)
+        bindings.connected.subscribe(onNext: { connects += 1 }).disposed(by: disposeBag)
+        bindings.disconnected.subscribe(onNext: { disconnects += 1 }).disposed(by: disposeBag)
 
-    func test_instance_reachabilityChanged_emitsPostedObject() throws {
-        post(reachability)
-        let value = try reachability.rx.reachabilityChanged.toBlocking(timeout: 2).first()
-        XCTAssertTrue(value === reachability)
-    }
+        postChanges()
 
-    func test_instance_ignoresOtherReachabilityInstances() throws {
-        let other = try Reachability()
-        var received = [Reachability]()
-        reachability.rx.reachabilityChanged
-            .subscribe(onNext: { received.append($0) })
-            .disposed(by: disposeBag)
-        NotificationCenter.default.post(name: .reachabilityChanged, object: other)
-        XCTAssertTrue(received.isEmpty)
-    }
-
-    func test_instance_status_isReachable_connected_disconnected() throws {
-        var statuses = [Reachability.Connection]()
-        var reachable = [Bool]()
-        var connected = 0
-        var disconnected = 0
-        let rx = reachability.rx
-        rx.status.subscribe(onNext: { statuses.append($0) }).disposed(by: disposeBag)
-        rx.isReachable.subscribe(onNext: { reachable.append($0) }).disposed(by: disposeBag)
-        rx.isConnected.subscribe(onNext: { connected += 1 }).disposed(by: disposeBag)
-        rx.isDisconnected.subscribe(onNext: { disconnected += 1 }).disposed(by: disposeBag)
-
-        NotificationCenter.default.post(name: .reachabilityChanged, object: reachability)
-
-        XCTAssertEqual(statuses, [reachability.connection])
-        XCTAssertEqual(reachable, [isUp(reachability)])
-        XCTAssertEqual(connected, isUp(reachability) ? 1 : 0)
-        XCTAssertEqual(disconnected, isUp(reachability) ? 0 : 1)
-    }
-
-    // MARK: - Static observables
-
-    func test_static_reachabilityChanged_skipsNonReachabilityObjects() throws {
-        var received = [Reachability]()
-        Reachability.rx.reachabilityChanged
-            .subscribe(onNext: { received.append($0) })
-            .disposed(by: disposeBag)
-        NotificationCenter.default.post(name: .reachabilityChanged, object: nil)
-        NotificationCenter.default.post(name: .reachabilityChanged, object: "not reachability")
-        NotificationCenter.default.post(name: .reachabilityChanged, object: reachability)
-        XCTAssertEqual(received.count, 1)
-        XCTAssertTrue(received.first === reachability)
-    }
-
-    func test_static_status_isReachable_connected_disconnected() throws {
-        var statuses = [Reachability.Connection]()
-        var reachable = [Bool]()
-        var connected = 0
-        var disconnected = 0
-        Reachability.rx.status.subscribe(onNext: { statuses.append($0) }).disposed(by: disposeBag)
-        Reachability.rx.isReachable.subscribe(onNext: { reachable.append($0) }).disposed(by: disposeBag)
-        Reachability.rx.isConnected.subscribe(onNext: { connected += 1 }).disposed(by: disposeBag)
-        Reachability.rx.isDisconnected.subscribe(onNext: { disconnected += 1 }).disposed(by: disposeBag)
-
-        NotificationCenter.default.post(name: .reachabilityChanged, object: reachability)
-
-        XCTAssertEqual(statuses, [reachability.connection])
-        XCTAssertEqual(reachable, [isUp(reachability)])
-        XCTAssertEqual(connected, isUp(reachability) ? 1 : 0)
-        XCTAssertEqual(disconnected, isUp(reachability) ? 0 : 1)
+        XCTAssertEqual(monitors, expectedMonitors.map(ObjectIdentifier.init))
+        XCTAssertEqual(statuses, [.wifi, .unavailable])
+        XCTAssertEqual(availability, [true, false])
+        XCTAssertEqual(connects, 1)
+        XCTAssertEqual(disconnects, 1)
     }
 }

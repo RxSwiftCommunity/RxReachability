@@ -4,11 +4,20 @@ name: Documentation
 # https://community.rxswift.org/RxReachability/
 #
 # Requires Settings > Pages > Build and deployment > Source to be "GitHub Actions".
-# Runs on the release tag. The `release` event would not fire: release.yml
-# creates releases with GITHUB_TOKEN, which does not start other workflows.
+# Validate DocC on pull requests and publish from develop. The release workflow
+# also dispatches this workflow on develop after publishing a release.
 on:
+  pull_request:
+    branches: [develop]
+    paths: &docs-paths
+      - 'Sources/**'
+      - 'Package.swift'
+      - 'Package.resolved'
+      - 'Makefile'
+      - '.github/workflows/docs.yml'
   push:
-    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+    branches: [develop]
+    paths: *docs-paths
   workflow_dispatch:
 
 permissions:
@@ -16,13 +25,13 @@ permissions:
 
 # Let a running deployment finish instead of cancelling it half way.
 concurrency:
-  group: pages
+  group: docs-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Build DocC
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: maxim-lobanov/setup-xcode@v1
@@ -30,12 +39,14 @@ jobs:
           xcode-version: latest-stable
       - name: Build documentation
         run: make docs
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: .build/docs
 
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     needs: build
     runs-on: ubuntu-latest
     permissions:

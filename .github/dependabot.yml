@@ -6,6 +6,7 @@ updates:
     schedule:
       interval: weekly
 
+  # Runs the SwiftPM resolver on Linux, which CI also checks.
   # Keeps Package.resolved on the latest RxSwift / Reachability releases.
   - package-ecosystem: swift
     directory: /

@@ -171,6 +171,10 @@ func request(somethingId: Int) -> Observable<Something> {
 }
 ```
 
+## Swift concurrency
+
+Use RxSwift’s `Observable.values` to observe reachability with `for try await`. The [DocC guide](https://community.rxswift.org/RxReachability/documentation/rxreachability/) shows how to report the current state and stop the notifier when the task ends.
+
 ## Requirements
 
 - Swift 5.9+ / Xcode 15+
@@ -194,7 +198,7 @@ Or add it to your `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/RxSwiftCommunity/RxReachability", from: "2.0.0")
+  .package(url: "https://github.com/RxSwiftCommunity/RxReachability", from: "2.0.1")
 ],
 targets: [
   .target(name: "MyTarget", dependencies: ["RxReachability"])
@@ -219,9 +223,9 @@ make lint       # SwiftLint
 make docs       # build the DocC site into .build/docs
 ```
 
-CI runs the same checks on the newest Xcode for every pull request; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+CI runs SwiftPM tests on the newest and previous Xcode and runs platform checks for every pull request; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-The documentation is built with DocC and published to GitHub Pages when a release is published; see [.github/workflows/docs.yml](.github/workflows/docs.yml).
+DocC builds on pull requests and publishes to GitHub Pages when documentation inputs change on `develop` or when a release is published; see [.github/workflows/docs.yml](.github/workflows/docs.yml).
 
 ## License
 

@@ -12,9 +12,10 @@ Merge `develop` into `master` with a merge commit, not squash or rebase, so both
 
 `.github/workflows/ci.yml` runs on every PR, on pushes to `develop` and `master`, and weekly:
 
-- `swift test` on macOS with the newest and previous Xcode, with a code coverage floor (97% lines, 90% regions)
+- `swift test` on macOS with the newest and previous Xcode, with 100% line, function, and region coverage
 - `xcodebuild test` on iOS and tvOS simulators; visionOS and Mac Catalyst builds
 - the example app build and SwiftLint
+- SwiftPM dependency graph resolution on Linux, the environment used by Swift Dependabot
 
 ## Cutting a release
 
@@ -29,7 +30,7 @@ Merge `develop` into `master` with a merge commit, not squash or rebase, so both
    ```
 
 4. `.github/workflows/release.yml` checks that the tag is on `master` and has a CHANGELOG entry, runs the tests and creates the GitHub release. The notes are the CHANGELOG section and an install snippet, followed by GitHub's list of merged pull requests (configured in `.github/release.yml`).
-5. `.github/workflows/docs.yml` builds the DocC site from the tag and deploys it to GitHub Pages: https://community.rxswift.org/RxReachability/
+5. The release workflow then starts `.github/workflows/docs.yml` on `develop` (the only branch the github-pages environment lets deploy), which builds the DocC site and deploys it to GitHub Pages: https://community.rxswift.org/RxReachability/
 6. Swift Package Manager and the Swift Package Index pick up the tag on their own.
 7. Fast-forward `develop` to `master` so the release merge commit is on both branches:
 
