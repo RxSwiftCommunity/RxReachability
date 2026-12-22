@@ -71,6 +71,33 @@ func logReachability() async throws {
 Run this function in a task and cancel the task when observation should end.
 Creating the sequence before starting the notifier lets it receive startup changes.
 
+## Observe changes with Combine
+
+Select the `CombineReachability` SwiftPM product for a reachability publisher that
+uses only Apple's Combine and Network frameworks. It supports iOS 13+, macOS
+10.15+, tvOS 13+, and visionOS.
+
+```swift
+import Combine
+import CombineReachability
+import Dispatch
+
+@available(iOS 13, macOS 10.15, tvOS 13, *)
+func observeNetworkPath() -> AnyCancellable {
+  NetworkReachability.statusPublisher()
+    .receive(on: DispatchQueue.main)
+    .sink { status in
+      print("Network path: \(status)")
+    }
+}
+```
+
+Keep the returned cancellable for as long as you want updates. Each subscription
+starts its own `NWPathMonitor` and emits the initial status reported by the system.
+The publisher suppresses consecutive equal statuses and stops that monitor when
+you cancel the subscription. A satisfied path is a routing signal. Handle
+the actual result of your network request separately.
+
 ## Topics
 
 ### Observing reachability

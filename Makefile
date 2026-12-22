@@ -2,6 +2,7 @@
 # `swift` happens to be first on PATH (swiftly, swiftenv, ...).
 SWIFT ?= xcrun swift
 SCHEME := RxReachability
+TEST_SCHEME := RxReachability-Package
 EXAMPLE_PROJECT := RxReachability-Example/RxReachability_Example.xcodeproj
 EXAMPLE_SCHEME := RxReachability_Example
 # DocC output. DOCS_BASE_PATH is the path the site is served under:
@@ -29,11 +30,11 @@ test:
 
 #> Run the tests on the newest installed iOS simulator
 test-ios:
-	xcodebuild test -scheme $(SCHEME) -destination "id=$$(.github/scripts/pick-simulator.sh iOS iPhone)"
+	xcodebuild test -scheme $(TEST_SCHEME) -destination "id=$$(.github/scripts/pick-simulator.sh iOS iPhone)"
 
 #> Run the tests on the newest installed tvOS simulator
 test-tvos:
-	xcodebuild test -scheme $(SCHEME) -destination "id=$$(.github/scripts/pick-simulator.sh tvOS 'Apple TV')"
+	xcodebuild test -scheme $(TEST_SCHEME) -destination "id=$$(.github/scripts/pick-simulator.sh tvOS 'Apple TV')"
 
 #> Build the example app for the iOS simulator
 example:

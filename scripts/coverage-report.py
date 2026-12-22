@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Summarize SwiftPM code coverage for the package's own sources and enforce a floor.
 
-Usage: scripts/coverage-report.py <codecov.json> [--min-lines PERCENT] [--min-functions PERCENT] [--min-regions PERCENT]
+Usage: scripts/coverage-report.py <coverage.json> [--min-lines PERCENT] [--min-functions PERCENT] [--min-regions PERCENT]
 
-<codecov.json> is the file printed by `swift test --show-codecov-path` after
-`swift test --enable-code-coverage`. The Markdown table is printed to stdout and,
-on GitHub Actions, appended to the job summary.
+<coverage.json> is exported by llvm-cov. Use scripts/swift-coverage.sh to
+collect all SwiftPM test bundles after `swift test --enable-code-coverage`.
+The table is printed to stdout and, on GitHub Actions, to the job summary.
 """
 
 import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("codecov_json")
@@ -24,6 +25,11 @@ sources = os.path.join(os.getcwd(), "Sources") + os.sep
 with open(args.codecov_json) as f:
     files = [f for f in json.load(f)["data"][0]["files"] if f["filename"].startswith(sources)]
 
+expected = set(Path(sources).rglob("*.swift"))
+reported = {Path(f["filename"]) for f in files}
+missing = sorted(os.path.relpath(path) for path in expected - reported)
+if missing:
+    sys.exit("Missing coverage data for " + ", ".join(missing))
 if not files:
     sys.exit(f"No coverage data for files under {sources}")
 
