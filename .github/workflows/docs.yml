@@ -31,7 +31,7 @@ concurrency:
 jobs:
   build:
     name: Build DocC
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: maxim-lobanov/setup-xcode@v1

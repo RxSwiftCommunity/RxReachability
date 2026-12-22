@@ -223,7 +223,7 @@ make lint       # SwiftLint
 make docs       # build the DocC site into .build/docs
 ```
 
-CI runs the same checks on the newest Xcode for every pull request; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+CI runs SwiftPM tests on the newest and previous Xcode and runs platform checks for every pull request; see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 DocC builds on pull requests and publishes to GitHub Pages when documentation inputs change on `develop` or when a release is published; see [.github/workflows/docs.yml](.github/workflows/docs.yml).
 
