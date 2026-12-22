@@ -177,7 +177,7 @@ Use RxSwift’s `Observable.values` to observe reachability with `for try await`
 
 ## Combine
 
-Choose the `CombineReachability` product in a SwiftPM revision that includes it.
+Starting with version 2.1.0, select the `CombineReachability` product in SwiftPM.
 The target uses Apple's Combine and Network frameworks and has no RxSwift dependency.
 It supports iOS 13+, macOS 10.15+, tvOS 13+, and visionOS.
 
@@ -213,7 +213,7 @@ Or add it to your `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/RxSwiftCommunity/RxReachability", from: "2.0.1")
+  .package(url: "https://github.com/RxSwiftCommunity/RxReachability", from: "2.1.0")
 ],
 targets: [
   .target(name: "MyTarget", dependencies: ["RxReachability"])
