@@ -3,6 +3,23 @@
 The changelog for `RxReachability`. Also see the [releases](https://github.com/RxSwiftCommunity/RxReachability/releases) on GitHub.
 
 --------------------------------------
+## [2.0.1](https://github.com/RxSwiftCommunity/RxReachability/releases/tag/2.0.1)
+
+### Fixed
+
+- Forward the original error immediately when the predicate rejects it in `retryOnConnect(timeout:predicate:)` or `retryLatestOnConnect(timeout:predicate:)`.
+- Fix Swift Dependabot resolution on Linux by declaring RxCocoa only on Apple hosts.
+
+### Changed
+
+- Use deterministic reachability tests and enforce 100% line, function, and region coverage on both CI toolchains.
+- Group Apple CI checks by runner architecture and report uncovered code using the actual SwiftPM test bundle.
+- Validate DocC on pull requests and publish documentation updates from `develop`.
+
+### Documentation
+
+- Clarify the reachability and retry API reference and show how to observe connection changes with RxSwift's `Observable.values` and async/await.
+
 ## [2.0.0](https://github.com/RxSwiftCommunity/RxReachability/releases/tag/2.0.0)
 
 ### Added
