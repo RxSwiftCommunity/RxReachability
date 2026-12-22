@@ -1,118 +1,103 @@
 import XCTest
-import Reachability
-import RxBlocking
 import RxSwift
-@testable import RxReachability
+import RxReachability
 
-private struct TestError: Error, Equatable {}
+private struct TestError: Error, Equatable {
+    let attempt: Int
+}
 
 final class RetryOnConnectTests: XCTestCase {
 
-    private var reachability: Reachability!
+    private let timeout = DispatchTimeInterval.seconds(2)
 
-    override func setUpWithError() throws {
-        reachability = try Reachability()
-        try XCTSkipIf(reachability.connection == .unavailable, "Needs a network connection")
-        // Reading `connection` sets the flags, and Reachability then posts
-        // `reachabilityChanged` asynchronously on the main queue. Let that
-        // (and anything left over from earlier tests) go out before the test
-        // starts, or it would count as a reconnect.
-        drainMainRunLoop()
+    func testRetriesOnlyOnConnectedEvents() throws {
+        let monitor = try StubReachability()
+        assertReconnects(using: monitor) { $0.retryOnConnect(timeout: timeout) }
+        assertReconnects(using: monitor) { $0.retryOnConnect(timeout: timeout) { $0 is TestError } }
+        assertReconnects(using: monitor) { $0.retryLatestOnConnect(timeout: timeout) { $0 is TestError } }
     }
 
-    override func tearDown() {
-        drainMainRunLoop()
-        reachability = nil
-    }
-
-    private func drainMainRunLoop() {
-        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
-    }
-
-    /// Fails the first `failures` subscriptions, then emits `value` and completes.
-    private func flaky(failures: Int, value: Int = 42) -> (Observable<Int>, () -> Int) {
+    private func assertReconnects(
+        using monitor: StubReachability,
+        apply: (Observable<Int>) -> Observable<Int>
+    ) {
         var attempts = 0
         let source = Observable<Int>.deferred {
             attempts += 1
-            return attempts <= failures ? .error(TestError()) : .just(value)
+            return attempts <= 2 ? .error(TestError(attempt: attempts)) : .just(42)
         }
-        return (source, { attempts })
+        var values: [Int] = []
+        let subscription = apply(source).subscribe(
+            onNext: { values.append($0) },
+            onError: { XCTFail("Unexpected error: \($0)") }
+        )
+        defer { subscription.dispose() }
+
+        XCTAssertEqual(attempts, 1)
+        monitor.postChange(.unavailable)
+        XCTAssertEqual(attempts, 1)
+        monitor.postChange(.wifi)
+        XCTAssertEqual(attempts, 2)
+        monitor.postChange(.wifi)
+        XCTAssertEqual(attempts, 3)
+        XCTAssertEqual(values, [42])
     }
 
-    /// Posts a "connected" notification shortly after the retry starts waiting.
-    private func postConnected() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [reachability] in
-            NotificationCenter.default.post(name: .reachabilityChanged, object: reachability)
-        }
-    }
+    func testSuccessfulSourceCompletesWithoutAConnectionEvent() {
+        let source = Observable.just(42)
+        let sequences = [
+            source.retryOnConnect(timeout: timeout),
+            source.retryOnConnect(timeout: timeout, predicate: { _ in true }),
+            source.retryLatestOnConnect(timeout: timeout, predicate: { _ in true })
+        ]
 
-    func test_retryOnConnect_retriesWhenConnected() throws {
-        let (source, attempts) = flaky(failures: 1)
-        postConnected()
-        let result = try source.retryOnConnect(timeout: .seconds(2)).toBlocking(timeout: 3).toArray()
-        XCTAssertEqual(result, [42])
-        XCTAssertEqual(attempts(), 2)
-    }
-
-    func test_retryOnConnect_timesOutWithoutConnection() {
-        let (source, _) = flaky(failures: 1)
-        XCTAssertThrowsError(
-            try source.retryOnConnect(timeout: .milliseconds(100)).toBlocking(timeout: 3).toArray()
-        ) { error in
-            guard case RxError.timeout = error else { return XCTFail("Expected timeout, got \(error)") }
-        }
-    }
-
-    func test_retryOnConnectPredicate_retriesMatchingErrors() throws {
-        let (source, attempts) = flaky(failures: 1)
-        postConnected()
-        let result = try source
-            .retryOnConnect(timeout: .seconds(2)) { $0 is TestError }
-            .toBlocking(timeout: 3)
-            .toArray()
-        XCTAssertEqual(result, [42])
-        XCTAssertEqual(attempts(), 2)
-    }
-
-    func test_retryOnConnectPredicate_timesOutWithoutConnection() {
-        let (source, _) = flaky(failures: 1)
-        XCTAssertThrowsError(
-            try source
-                .retryOnConnect(timeout: .milliseconds(100)) { _ in true }
-                .toBlocking(timeout: 3)
-                .toArray()
-        ) { error in
-            guard case RxError.timeout = error else { return XCTFail("Expected timeout, got \(error)") }
+        for sequence in sequences {
+            var values: [Int] = []
+            var completed = false
+            let subscription = sequence.subscribe(
+                onNext: { values.append($0) },
+                onError: { XCTFail("Unexpected error: \($0)") },
+                onCompleted: { completed = true }
+            )
+            defer { subscription.dispose() }
+            XCTAssertEqual(values, [42])
+            XCTAssertTrue(completed)
         }
     }
 
-    func test_retryLatestOnConnect_retriesMatchingErrors() throws {
-        let (source, attempts) = flaky(failures: 1)
-        postConnected()
-        let result = try source
-            .retryLatestOnConnect(timeout: .seconds(2)) { $0 is TestError }
-            .toBlocking(timeout: 3)
-            .toArray()
-        XCTAssertEqual(result, [42])
-        XCTAssertEqual(attempts(), 2)
-    }
+    func testPredicateRejectionForwardsOriginalErrorWithoutWaiting() {
+        let originalError = TestError(attempt: 1)
+        let source = Observable<Int>.error(originalError)
 
-    func test_retryLatestOnConnect_timesOutWithoutConnection() {
-        let (source, _) = flaky(failures: 1)
-        XCTAssertThrowsError(
-            try source
-                .retryLatestOnConnect(timeout: .milliseconds(100)) { _ in true }
-                .toBlocking(timeout: 3)
-                .toArray()
-        ) { error in
-            guard case RxError.timeout = error else { return XCTFail("Expected timeout, got \(error)") }
+        for sequence in [
+            source.retryOnConnect(timeout: timeout, predicate: { _ in false }),
+            source.retryLatestOnConnect(timeout: timeout, predicate: { _ in false })
+        ] {
+            var receivedError: TestError?
+            let subscription = sequence.subscribe(onError: { receivedError = $0 as? TestError })
+            defer { subscription.dispose() }
+            XCTAssertEqual(receivedError, originalError)
         }
     }
 
-    func test_succeedsWithoutRetrying() throws {
-        let (source, attempts) = flaky(failures: 0)
-        let result = try source.retryOnConnect(timeout: .seconds(1)).toBlocking(timeout: 2).toArray()
-        XCTAssertEqual(result, [42])
-        XCTAssertEqual(attempts(), 1)
+    func testReconnectWaitsExpireWithoutAConnection() {
+        let source = Observable<Int>.error(TestError(attempt: 1))
+        let shortTimeout = DispatchTimeInterval.milliseconds(20)
+        let sequences = [
+            source.retryOnConnect(timeout: shortTimeout),
+            source.retryOnConnect(timeout: shortTimeout, predicate: { _ in true }),
+            source.retryLatestOnConnect(timeout: shortTimeout, predicate: { _ in true })
+        ]
+
+        let timeoutEvents = expectation(description: "Every reconnect wait expires")
+        timeoutEvents.expectedFulfillmentCount = sequences.count
+        let disposeBag = DisposeBag()
+        for sequence in sequences {
+            sequence.subscribe(onError: { error in
+                guard case RxError.timeout = error else { return XCTFail("Expected timeout, got \(error)") }
+                timeoutEvents.fulfill()
+            }).disposed(by: disposeBag)
+        }
+        wait(for: [timeoutEvents], timeout: 2)
     }
 }

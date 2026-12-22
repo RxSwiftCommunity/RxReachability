@@ -24,7 +24,6 @@
 
 import Foundation
 import Reachability
-import RxCocoa
 import RxSwift
 
 public extension ObservableType {
@@ -35,12 +34,13 @@ public extension ObservableType {
   /// - Returns: An observable that emits the source elements or fails with `RxError.timeout` if the wait expires.
   func retryOnConnect(timeout: DispatchTimeInterval) -> Observable<Element> {
     return retry { _ in
-      return Reachability.rx.isConnected
-        .timeout(timeout, scheduler: MainScheduler.asyncInstance)
+      return waitForConnection(timeout: timeout)
     }
   }
 
   /// Retries the source sequence on reconnect after an error matches the predicate.
+  ///
+  /// Errors rejected by the predicate are forwarded immediately.
   ///
   /// - Parameters:
   ///   - timeout: The maximum interval to wait for a connection event.
@@ -51,21 +51,16 @@ public extension ObservableType {
     predicate: @escaping (Swift.Error) -> Bool
   ) -> Observable<Element> {
     return retry {
-      return $0
-        .filter(predicate)
-        .flatMap { _ in
-          Reachability
-            .rx
-            .isConnected
-            .timeout(
-              timeout,
-              scheduler: MainScheduler.asyncInstance
-          )
-        }
+      return $0.flatMap { error in
+        guard predicate(error) else { throw error }
+        return waitForConnection(timeout: timeout)
+      }
     }
   }
 
   /// Retries on reconnect, replacing the previous wait whenever a new error matches the predicate.
+  ///
+  /// Errors rejected by the predicate are forwarded immediately.
   ///
   /// - Parameters:
   ///   - timeout: The maximum interval to wait for a connection event.
@@ -76,17 +71,15 @@ public extension ObservableType {
     predicate: @escaping (Swift.Error) -> Bool
   ) -> Observable<Element> {
     return retry {
-      return $0
-        .filter(predicate)
-        .flatMapLatest { _ in
-          Reachability
-            .rx
-            .isConnected
-            .timeout(
-              timeout,
-              scheduler: MainScheduler.asyncInstance
-            )
-        }
+      return $0.flatMapLatest { error in
+        guard predicate(error) else { throw error }
+        return waitForConnection(timeout: timeout)
+      }
     }
   }
+}
+
+private func waitForConnection(timeout: DispatchTimeInterval) -> Observable<Void> {
+  return Reachability.rx.isConnected
+    .timeout(timeout, scheduler: MainScheduler.asyncInstance)
 }

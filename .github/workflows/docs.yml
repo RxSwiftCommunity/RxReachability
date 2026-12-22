@@ -4,11 +4,20 @@ name: Documentation
 # https://community.rxswift.org/RxReachability/
 #
 # Requires Settings > Pages > Build and deployment > Source to be "GitHub Actions".
-# Started by release.yml after each release, or by hand. It runs on the default
-# branch because the github-pages environment only lets that branch deploy, and
-# a tag-triggered run is rejected. release.yml dispatches it because a release
-# created with GITHUB_TOKEN does not trigger the `release` event.
+# Validate DocC on pull requests and publish from develop. The release workflow
+# also dispatches this workflow on develop after publishing a release.
 on:
+  pull_request:
+    branches: [develop]
+    paths: &docs-paths
+      - 'Sources/**'
+      - 'Package.swift'
+      - 'Package.resolved'
+      - 'Makefile'
+      - '.github/workflows/docs.yml'
+  push:
+    branches: [develop]
+    paths: *docs-paths
   workflow_dispatch:
 
 permissions:
@@ -16,7 +25,7 @@ permissions:
 
 # Let a running deployment finish instead of cancelling it half way.
 concurrency:
-  group: pages
+  group: docs-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,12 +39,14 @@ jobs:
           xcode-version: latest-stable
       - name: Build documentation
         run: make docs
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: .build/docs
 
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     needs: build
     runs-on: ubuntu-latest
     permissions:

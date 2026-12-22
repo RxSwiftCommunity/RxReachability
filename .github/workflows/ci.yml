@@ -27,9 +27,9 @@ jobs:
           # Newest Xcode: the dedicated Xcode 27 image, on its latest stable point release.
           - name: Xcode 27
             runner: xcode-27
-          # Previous major, to keep the package building for people who have not upgraded yet.
+          # Keep the previous major and exercise Intel without relying on the macOS 26 arm64 queue.
           - name: Xcode 26
-            runner: macos-26
+            runner: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: maxim-lobanov/setup-xcode@v1
@@ -44,14 +44,33 @@ jobs:
       - name: Test
         run: swift test --enable-code-coverage
       - name: Coverage
-        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 97 --min-regions 90
+        id: coverage
+        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 100 --min-functions 100 --min-regions 100
       - name: Uncovered code
-        if: always()
+        if: failure() && steps.coverage.outcome == 'failure'
         run: |
-          bin=$(swift build --show-bin-path)
-          xcrun llvm-cov show "$bin/RxReachabilityPackageTests.xctest/Contents/MacOS/RxReachabilityPackageTests" \
-            -instr-profile "$bin/codecov/default.profdata" -show-regions -show-line-counts Sources/ \
-            | grep -B3 -A1 -E '^ *[0-9]+\| +0\||\^0' || true
+          set -o pipefail
+          coverage=$(swift test --show-codecov-path)
+          bin=$(dirname "$(dirname "$coverage")")
+          # SwiftPM build systems use different names for the test bundle.
+          tests=$(find "$bin" -maxdepth 1 -type d -name 'RxReachability*Tests.xctest' -print -quit)
+          if [ -z "$tests" ]; then
+            echo "::error::No RxReachability test bundle found in $bin"
+            exit 1
+          fi
+          executable=$(basename "$tests" .xctest)
+          xcrun llvm-cov show "$tests/Contents/MacOS/$executable" \
+            -instr-profile "$(dirname "$coverage")/default.profdata" \
+            -show-regions -show-line-counts Sources/RxReachability/*.swift
+
+  resolve:
+    name: Resolve Swift dependencies on Linux
+    runs-on: ubuntu-latest
+    container: swift:6.4.4-noble
+    steps:
+      - uses: actions/checkout@v7
+      # Dependabot asks SwiftPM to load the full dependency graph on Linux.
+      - run: swift package show-dependencies
 
   platforms:
     name: ${{ matrix.name }}

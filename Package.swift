@@ -3,6 +3,17 @@
 
 import PackageDescription
 
+var reachabilityDependencies: [Target.Dependency] = [
+    .product(name: "RxSwift", package: "RxSwift"),
+    .product(name: "Reachability", package: "Reachability.swift")
+]
+
+// RxSwift omits RxCocoa from its Linux manifest. Dependabot only resolves
+// the dependency graph on Linux. The library still builds on Apple platforms.
+#if canImport(Darwin)
+reachabilityDependencies.append(.product(name: "RxCocoa", package: "RxSwift"))
+#endif
+
 let package = Package(
     name: "RxReachability",
     platforms: [
@@ -24,16 +35,9 @@ let package = Package(
     targets: [
         .target(
             name: "RxReachability",
-            dependencies: [
-                .product(name: "RxSwift", package: "RxSwift"),
-                .product(name: "RxCocoa", package: "RxSwift"),
-                .product(name: "Reachability", package: "Reachability.swift")
-            ]),
+            dependencies: reachabilityDependencies),
         .testTarget(
             name: "RxReachabilityTests",
-            dependencies: [
-                "RxReachability",
-                .product(name: "RxBlocking", package: "RxSwift")
-            ])
+            dependencies: ["RxReachability"])
     ]
 )

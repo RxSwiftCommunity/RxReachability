@@ -37,13 +37,7 @@ public extension Reactive where Base: Reachability {
 
   /// Emits the `Reachability` instance that reported a change.
   static var reachabilityChanged: Observable<Reachability> {
-    return NotificationCenter.default.rx.notification(Notification.Name.reachabilityChanged)
-      .flatMap { notification -> Observable<Reachability> in
-        guard let reachability = notification.object as? Reachability else {
-          return .empty()
-        }
-        return .just(reachability)
-    }
+    return reachabilityNotifications()
   }
 
   /// Emits the connection status reported by any `Reachability` instance.
@@ -77,13 +71,7 @@ public extension Reactive where Base: Reachability {
 
   /// Emits this `Reachability` instance when it reports a change.
   var reachabilityChanged: Observable<Reachability> {
-    return NotificationCenter.default.rx.notification(Notification.Name.reachabilityChanged, object: base)
-      .flatMap { notification -> Observable<Reachability> in
-        guard let reachability = notification.object as? Reachability else {
-          return .empty()
-        }
-        return .just(reachability)
-    }
+    return reachabilityNotifications(for: base)
   }
 
   /// Emits the connection status reported by this `Reachability` instance.
@@ -111,4 +99,9 @@ public extension Reactive where Base: Reachability {
       .filter { !$0 }
       .map { _ in Void() }
   }
+}
+
+private func reachabilityNotifications(for reachability: Reachability? = nil) -> Observable<Reachability> {
+  return NotificationCenter.default.rx.notification(.reachabilityChanged, object: reachability)
+    .compactMap { $0.object as? Reachability }
 }
