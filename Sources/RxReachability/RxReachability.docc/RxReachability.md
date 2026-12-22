@@ -35,6 +35,42 @@ func request(somethingId: Int) -> Observable<Something> {
 }
 ```
 
+The predicate overloads forward errors that fail the predicate immediately. Errors
+that match wait for a connected event and fail with `RxError.timeout` if the
+wait expires.
+
+## Observe changes with async/await
+
+RxSwift 6.5 and later expose `Observable.values` as an async sequence. This example
+reports the initial state followed by changes. It requires iOS 13+, macOS 10.15+,
+tvOS 13+, or visionOS.
+
+```swift
+import Reachability
+import RxReachability
+import RxSwift
+
+@available(iOS 13, macOS 10.15, tvOS 13, *)
+@MainActor
+func logReachability() async throws {
+  let reachability = try Reachability()
+  let updates = reachability.rx.isReachable
+    .startWith(reachability.connection != .unavailable)
+    .distinctUntilChanged()
+    .values
+
+  try reachability.startNotifier()
+  defer { reachability.stopNotifier() }
+
+  for try await isReachable in updates {
+    print("Is reachable: \(isReachable)")
+  }
+}
+```
+
+Run this function in a task and cancel the task when observation should end.
+Creating the sequence before starting the notifier lets it receive startup changes.
+
 ## Topics
 
 ### Observing reachability
