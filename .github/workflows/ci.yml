@@ -56,20 +56,12 @@ jobs:
         if: matrix.name == 'Xcode 26'
         run: |
           set -o pipefail
-          simulator=$(.github/scripts/pick-simulator.sh iOS iPhone)
-          for scheme in RxReachability CombineReachability; do
-            xcodebuild test -scheme "$scheme" -destination "id=$simulator" \
-              | xcbeautify --renderer github-actions
-          done
+          make test-ios | xcbeautify --renderer github-actions
       - name: tvOS simulator tests
         if: matrix.name == 'Xcode 26'
         run: |
           set -o pipefail
-          simulator=$(.github/scripts/pick-simulator.sh tvOS 'Apple TV')
-          for scheme in RxReachability CombineReachability; do
-            xcodebuild test -scheme "$scheme" -destination "id=$simulator" \
-              | xcbeautify --renderer github-actions
-          done
+          make test-tvos | xcbeautify --renderer github-actions
       - name: Mac Catalyst build
         if: matrix.name == 'Xcode 26'
         run: |
