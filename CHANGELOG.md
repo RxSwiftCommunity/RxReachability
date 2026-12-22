@@ -3,6 +3,12 @@
 The changelog for `RxReachability`. Also see the [releases](https://github.com/RxSwiftCommunity/RxReachability/releases) on GitHub.
 
 --------------------------------------
+## Unreleased
+
+### Added
+
+- Optional `CombineReachability` SwiftPM product for observing the system network path with Combine. Each subscription emits the initial status, suppresses consecutive duplicate statuses, and stops monitoring on cancellation.
+
 ## [2.0.1](https://github.com/RxSwiftCommunity/RxReachability/releases/tag/2.0.1)
 
 ### Fixed

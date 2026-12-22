@@ -175,6 +175,21 @@ func request(somethingId: Int) -> Observable<Something> {
 
 Use RxSwift’s `Observable.values` to observe reachability with `for try await`. The [DocC guide](https://community.rxswift.org/RxReachability/documentation/rxreachability/) shows how to report the current state and stop the notifier when the task ends.
 
+## Combine
+
+Choose the `CombineReachability` product in a SwiftPM revision that includes it.
+The target uses Apple's Combine and Network frameworks and has no RxSwift dependency.
+It supports iOS 13+, macOS 10.15+, tvOS 13+, and visionOS.
+
+```swift
+.product(name: "CombineReachability", package: "RxReachability")
+```
+
+`NetworkReachability.statusPublisher()` emits the initial `NWPath.Status` reported
+by the system and subsequent distinct statuses. Keep the subscription alive to
+receive updates or cancel it to stop monitoring. The DocC guide shows an
+[example using Combine](https://community.rxswift.org/RxReachability/documentation/rxreachability/#Observe-changes-with-Combine).
+
 ## Requirements
 
 - Swift 5.9+ / Xcode 15+

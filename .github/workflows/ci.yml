@@ -45,44 +45,39 @@ jobs:
         run: swift test --enable-code-coverage
       - name: Coverage
         id: coverage
-        run: python3 scripts/coverage-report.py "$(swift test --show-codecov-path)" --min-lines 100 --min-functions 100 --min-regions 100
+        run: |
+          scripts/swift-coverage.sh export "$(swift test --show-codecov-path)" > "$RUNNER_TEMP/coverage.json"
+          python3 scripts/coverage-report.py "$RUNNER_TEMP/coverage.json" --min-lines 100 --min-functions 100 --min-regions 100
       - name: Uncovered code
         if: failure() && steps.coverage.outcome == 'failure'
-        run: |
-          set -o pipefail
-          coverage=$(swift test --show-codecov-path)
-          bin=$(dirname "$(dirname "$coverage")")
-          # SwiftPM build systems use different names for the test bundle.
-          tests=$(find "$bin" -maxdepth 1 -type d -name 'RxReachability*Tests.xctest' -print -quit)
-          if [ -z "$tests" ]; then
-            echo "::error::No RxReachability test bundle found in $bin"
-            exit 1
-          fi
-          executable=$(basename "$tests" .xctest)
-          xcrun llvm-cov show "$tests/Contents/MacOS/$executable" \
-            -instr-profile "$(dirname "$coverage")/default.profdata" \
-            -show-regions -show-line-counts Sources/RxReachability/*.swift
+        run: scripts/swift-coverage.sh show "$(swift test --show-codecov-path)"
 
       - name: iOS simulator tests
         if: matrix.name == 'Xcode 26'
         run: |
           set -o pipefail
           simulator=$(.github/scripts/pick-simulator.sh iOS iPhone)
-          xcodebuild test -scheme RxReachability -destination "id=$simulator" \
-            | xcbeautify --renderer github-actions
+          for scheme in RxReachability CombineReachability; do
+            xcodebuild test -scheme "$scheme" -destination "id=$simulator" \
+              | xcbeautify --renderer github-actions
+          done
       - name: tvOS simulator tests
         if: matrix.name == 'Xcode 26'
         run: |
           set -o pipefail
           simulator=$(.github/scripts/pick-simulator.sh tvOS 'Apple TV')
-          xcodebuild test -scheme RxReachability -destination "id=$simulator" \
-            | xcbeautify --renderer github-actions
+          for scheme in RxReachability CombineReachability; do
+            xcodebuild test -scheme "$scheme" -destination "id=$simulator" \
+              | xcbeautify --renderer github-actions
+          done
       - name: Mac Catalyst build
         if: matrix.name == 'Xcode 26'
         run: |
           set -o pipefail
-          xcodebuild build -scheme RxReachability -destination 'generic/platform=macOS,variant=Mac Catalyst' \
-            | xcbeautify --renderer github-actions
+          for scheme in RxReachability CombineReachability; do
+            xcodebuild build -scheme "$scheme" -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+              | xcbeautify --renderer github-actions
+          done
       - name: Example app build
         if: matrix.name == 'Xcode 26'
         run: |
@@ -92,8 +87,10 @@ jobs:
         if: matrix.name == 'Xcode 27'
         run: |
           set -o pipefail
-          xcodebuild build -scheme RxReachability -destination 'generic/platform=visionOS Simulator' \
-            | xcbeautify --renderer github-actions
+          for scheme in RxReachability CombineReachability; do
+            xcodebuild build -scheme "$scheme" -destination 'generic/platform=visionOS Simulator' \
+              | xcbeautify --renderer github-actions
+          done
 
   resolve:
     name: Resolve Swift dependencies on Linux
