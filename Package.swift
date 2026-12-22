@@ -25,7 +25,10 @@ let package = Package(
     products: [
         .library(
             name: "RxReachability",
-            targets: ["RxReachability"])
+            targets: ["RxReachability"]),
+        .library(
+            name: "CombineReachability",
+            targets: ["CombineReachability"])
     ],
     dependencies: [
         .package(url: "https://github.com/ReactiveX/RxSwift", from: "6.0.0"),
@@ -36,8 +39,12 @@ let package = Package(
         .target(
             name: "RxReachability",
             dependencies: reachabilityDependencies),
+        .target(name: "CombineReachability"),
         .testTarget(
             name: "RxReachabilityTests",
-            dependencies: ["RxReachability"])
+            dependencies: ["RxReachability"]),
+        .testTarget(
+            name: "CombineReachabilityTests",
+            dependencies: ["CombineReachability"])
     ]
 )
